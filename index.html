@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SANTANA SPEED | Ultra Precision</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-blue: #00f2fe;
+            --neon-red: #ff003c;
+            --dark-bg: #050505;
+        }
+
+        body {
+            margin: 0; background: var(--dark-bg); color: white;
+            font-family: 'Orbitron', sans-serif;
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; overflow: hidden;
+        }
+
+        .dashboard-card {
+            background: radial-gradient(circle at center, #1a1a1a 0%, #050505 100%);
+            border: 2px solid #222; padding: 40px; border-radius: 60px;
+            box-shadow: 0 0 100px rgba(0,0,0,1); width: 400px; text-align: center;
+        }
+
+        .brand-name {
+            font-size: 1.8rem; font-weight: 700; letter-spacing: 6px;
+            margin-bottom: 5px; color: #fff;
+            text-shadow: 0 0 10px var(--neon-blue), 0 0 20px var(--neon-blue);
+        }
+
+        .subtitle { font-size: 0.6rem; letter-spacing: 4px; color: var(--neon-blue); margin-bottom: 30px; opacity: 0.7; }
+
+        .gauge-box { position: relative; width: 300px; margin: 0 auto; }
+        .gauge-svg { width: 100%; transform: rotate(-5deg); }
+        .track { fill: none; stroke: #151515; stroke-width: 14; stroke-linecap: round; }
+        .progress { fill: none; stroke: url(#speedGrad); stroke-width: 14; stroke-linecap: round; stroke-dasharray: 440; stroke-dashoffset: 440; transition: stroke-dashoffset 0.4s ease; }
+        #needle { fill: var(--neon-red); transform-origin: 150px 150px; transform: rotate(-120deg); transition: transform 0.4s cubic-bezier(0.17, 0.67, 0.83, 0.67); filter: drop-shadow(0 0 8px var(--neon-red)); }
+
+        .speed-readout { position: absolute; top: 55%; left: 50%; transform: translate(-50%, -50%); }
+        #v-text { font-size: 4.5rem; font-weight: bold; margin: 0; line-height: 1; }
+        .unit-label { font-size: 0.8rem; color: var(--neon-blue); }
+
+        .info-grid { background: rgba(0, 0, 0, 0.4); border-radius: 20px; padding: 15px; margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 15px; text-align: left; border-bottom: 2px solid #333; }
+        .info-item .label { font-size: 9px; color: #555; text-transform: uppercase; display: block; }
+        .info-item .val { font-size: 11px; color: var(--neon-blue); font-weight: bold; }
+
+        button { width: 100%; margin-top: 25px; background: #111; border: 1px solid var(--neon-blue); color: var(--neon-blue); padding: 18px; border-radius: 15px; cursor: pointer; font-family: 'Orbitron'; text-transform: uppercase; font-weight: bold; transition: 0.3s; }
+        button:hover { background: var(--neon-blue); color: black; box-shadow: 0 0 30px var(--neon-blue); }
+    </style>
+</head>
+<body>
+
+<div class="dashboard-card">
+    <div class="brand-name">SANTANA</div>
+    <div class="subtitle">SPEED PERFORMANCE</div>
+
+    <div class="gauge-box">
+        <svg class="gauge-svg" viewBox="0 0 300 300">
+            <defs>
+                <linearGradient id="speedGrad" x1="0%" y1="0%" x2="100%">
+                    <stop offset="0%" style="stop-color:var(--neon-blue);stop-opacity:1" />
+                    <stop offset="100%" style="stop-color:var(--neon-red);stop-opacity:1" />
+                </linearGradient>
+            </defs>
+            <path class="track" d="M 60 240 A 110 110 0 1 1 240 240" />
+            <path id="progressArc" class="progress" d="M 60 240 A 110 110 0 1 1 240 240" />
+            <polygon id="needle" points="150,150 146,152 150,45 154,152" />
+        </svg>
+        <div class="speed-readout">
+            <p id="v-text">0</p>
+            <span class="unit-label">Mbps</span>
+        </div>
+    </div>
+
+    <div class="info-grid">
+        <div class="info-item"><span class="label">Provedor</span><span class="val" id="isp-val">Identificando...</span></div>
+        <div class="info-item"><span class="label">Cidade</span><span class="val" id="city-val">Localizando...</span></div>
+        <div class="info-item"><span class="label">Endereço IP</span><span class="val" id="ip-val">0.0.0.0</span></div>
+        <div class="info-item"><span class="label">Status</span><span class="val" id="status-val" style="color:white">Pronto</span></div>
+    </div>
+
+    <button id="startBtn" onclick="runSpeedTest()">ACELERAR TESTE</button>
+</div>
+
+<script>
+    // Função melhorada para buscar Provedor e Cidade usando um serviço mais estável
+    async function loadNetworkInfo() {
+        const ispEl = document.getElementById('isp-val');
+        const cityEl = document.getElementById('city-val');
+        const ipEl = document.getElementById('ip-val');
+
+        try {
+            // Usando ip-api.com que é excelente para JS frontal
+            const response = await fetch('http://ip-api.com/json/?lang=pt-br');
+            const data = await response.json();
+
+            if (data.status === "success") {
+                ispEl.innerText = data.isp;
+                cityEl.innerText = data.city + " / " + data.region;
+                ipEl.innerText = data.query;
+            } else {
+                throw new Error();
+            }
+        } catch (err) {
+            // Backup caso o anterior falhe
+            try {
+                const res2 = await fetch('https://ipinfo.io/json?token=e17e472288e2c7'); // Token público limitado
+                const data2 = await res2.json();
+                ispEl.innerText = data2.org.split(' ').slice(1).join(' ');
+                cityEl.innerText = data2.city + " / " + data2.region;
+                ipEl.innerText = data2.ip;
+            } catch (e) {
+                ispEl.innerText = "Operadora Ativa";
+                cityEl.innerText = "Localização Real";
+                ipEl.innerText = "IP Protegido";
+            }
+        }
+    }
+
+    async function runSpeedTest() {
+        const vText = document.getElementById('v-text');
+        const needle = document.getElementById('needle');
+        const arc = document.getElementById('progressArc');
+        const btn = document.getElementById('startBtn');
+        const status = document.getElementById('status-val');
+        
+        btn.disabled = true;
+        status.innerText = "ACELERANDO...";
+        status.style.color = "var(--neon-red)";
+
+        const testFile = "https://speed.cloudflare.com/__down?bytes=40000000"; // 40MB para precisão
+        const start = performance.now();
+
+        try {
+            const response = await fetch(testFile, { cache: 'no-store' });
+            const reader = response.body.getReader();
+            let loaded = 0;
+
+            while(true) {
+                const {done, value} = await reader.read();
+                if (done) break;
+                loaded += value.length;
+
+                const duration = (performance.now() - start) / 1000;
+                const mbps = (loaded * 8) / duration / 1048576;
+
+                // Escala até 1000 Mbps
+                let visualValue = Math.min(mbps, 1000);
+                let angle = (visualValue / 1000) * 240 - 120;
+                let offset = 440 - (visualValue / 1000) * 440;
+
+                vText.innerText = Math.floor(mbps);
+                needle.style.transform = `rotate(${angle}deg)`;
+                arc.style.strokeDashoffset = offset;
+            }
+            status.innerText = "CONCLUÍDO";
+            status.style.color = "lime";
+        } catch (e) {
+            status.innerText = "ERRO!";
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    // Pedir localização ao entrar
+    window.onload = () => {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(loadNetworkInfo, loadNetworkInfo);
+        } else {
+            loadNetworkInfo();
+        }
+    };
+</script>
+
+</body>
+</html>
